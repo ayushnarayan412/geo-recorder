@@ -1,7 +1,10 @@
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:geo_recorder/models/video_model.dart';
+import 'package:geocoding/geocoding.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:hive/hive.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
@@ -23,7 +26,6 @@ class GalleryController extends GetxController {
   }
 
   Future<void> addVideo(VideoModel video) async {
-
     await _box.add(video);
     loadVideos();
   }
@@ -34,6 +36,22 @@ class GalleryController extends GetxController {
       await file.delete();
     }
     await video.delete();
+    loadVideos();
+  }
+
+  Future<void> renameVideo(VideoModel video, String newName) async {
+    final file = File(video.path);
+
+    if (!await file.exists()) return;
+
+    final directory = file.parent.path;
+    final newPath = "$directory/$newName.mp4";
+
+    final renamedFile = await file.rename(newPath);
+
+    video.path = renamedFile.path;
+    await video.save();
+
     loadVideos();
   }
 
@@ -80,5 +98,51 @@ class GalleryController extends GetxController {
       maxHeight: 200,
       quality: 75,
     );
+  }
+
+  Future<void> filterByPlace(String place) async {
+    try {
+      if (place.trim().isEmpty) {
+        Fluttertoast.showToast(msg: "Please enter a location");
+        return;
+      }
+
+      final locations = await locationFromAddress(place);
+
+      if (locations.isEmpty) {
+        Fluttertoast.showToast(msg: "Location not found");
+        return;
+      }
+
+      final targetLat = locations.first.latitude;
+      final targetLng = locations.first.longitude;
+
+      final filteredVideos = _box.values.where((video) {
+        if (video.points.isEmpty) return false;
+
+        final firstPoint = video.points.first;
+
+        final distance = Geolocator.distanceBetween(
+          targetLat,
+          targetLng,
+          firstPoint.lat,
+          firstPoint.lng,
+        );
+
+        return distance <= 1000; // 1 km radius
+      }).toList();
+
+      if (filteredVideos.isEmpty) {
+        Fluttertoast.showToast(msg: "No videos found near this location");
+        return;
+      }
+
+      videos = filteredVideos.reversed.toList();
+      update();
+    } catch (e) {
+      Fluttertoast.showToast(
+        msg: "Error finding location: ${e.toString()}",
+      );
+    }
   }
 }

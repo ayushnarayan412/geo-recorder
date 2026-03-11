@@ -48,6 +48,26 @@ class PlaybackPage extends StatelessWidget {
                   onTap: ctrl.toggleControls,
                   child: Stack(
                     children: [
+                      /// DOUBLE TAP ZONES
+Row(
+  children: [
+    /// LEFT HALF → REWIND 10s
+    Expanded(
+      child: GestureDetector(
+        onDoubleTap: ctrl.rewind10,
+        child: Container(color: Colors.transparent),
+      ),
+    ),
+
+    /// RIGHT HALF → FORWARD 10s
+    Expanded(
+      child: GestureDetector(
+        onDoubleTap: ctrl.forward10,
+        child: Container(color: Colors.transparent),
+      ),
+    ),
+  ],
+),
                       Center(
                         child: AspectRatio(
                           aspectRatio: ctrl.videoCtrl.value.aspectRatio,

@@ -34,7 +34,7 @@ class MainApp extends StatelessWidget {
   Widget build(BuildContext context) {
     Get.put<List<CameraDescription>>(cameras);
     return  GetMaterialApp(
-        title: 'Geotagged video recoder',
+        title: 'Geotagged video recorder',
         debugShowCheckedModeBanner: false,
         home: AuthChecker());
   }

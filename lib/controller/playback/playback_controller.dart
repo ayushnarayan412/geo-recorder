@@ -104,9 +104,7 @@ class PlaybackController extends GetxController {
         polylineId: const PolylineId("route"),
         color: const Color(0xFF2196F3),
         width: 5,
-        points: points
-            .map((p) => LatLng(p.lat, p.lng))
-            .toList(),
+        points: points.map((p) => LatLng(p.lat, p.lng)).toList(),
       ),
     );
 
@@ -135,5 +133,30 @@ class PlaybackController extends GetxController {
     videoCtrl.dispose();
     _hideTimer?.cancel();
     super.onClose();
+  }
+
+  void forward10() {
+    final current = videoCtrl.value.position;
+    final max = videoCtrl.value.duration;
+
+    final newPosition = current + const Duration(seconds: 10);
+
+    if (newPosition < max) {
+      videoCtrl.seekTo(newPosition);
+    } else {
+      videoCtrl.seekTo(max);
+    }
+  }
+
+  void rewind10() {
+    final current = videoCtrl.value.position;
+
+    final newPosition = current - const Duration(seconds: 10);
+
+    if (newPosition > Duration.zero) {
+      videoCtrl.seekTo(newPosition);
+    } else {
+      videoCtrl.seekTo(Duration.zero);
+    }
   }
 }
