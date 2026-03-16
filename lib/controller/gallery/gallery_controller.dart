@@ -1,13 +1,15 @@
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:geo_recorder/models/video_model.dart';
 import 'package:geocoding/geocoding.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:hive/hive.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
+
+import 'gallery_filter.dart';
 
 class GalleryController extends GetxController {
   List<VideoModel> videos = [];
@@ -21,7 +23,29 @@ class GalleryController extends GetxController {
   }
 
   void loadVideos() {
-    videos = _box.values.toList().reversed.toList();
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+
+    // If a user is logged in, migrate legacy videos (without userId)
+    // to the current user so they don't disappear after enabling per-user mode.
+    if (currentUserId != null) {
+      for (final video in _box.values) {
+        if (video.userId == null) {
+          video.userId = currentUserId;
+          // Fire-and-forget; we don't need to block the UI.
+          // ignore: unawaited_futures
+          video.save();
+        }
+      }
+    }
+
+    // Only show videos whose underlying file still exists on disk.
+    videos = _box.values
+        .where((video) => File(video.path).existsSync())
+        .where((video) =>
+            currentUserId == null ? true : video.userId == currentUserId)
+        .toList()
+        .reversed
+        .toList();
     update();
   }
 
@@ -102,6 +126,7 @@ class GalleryController extends GetxController {
 
   Future<void> filterByPlace(String place) async {
     try {
+      final currentUserId = FirebaseAuth.instance.currentUser?.uid;
       if (place.trim().isEmpty) {
         Fluttertoast.showToast(msg: "Please enter a location");
         return;
@@ -117,20 +142,14 @@ class GalleryController extends GetxController {
       final targetLat = locations.first.latitude;
       final targetLng = locations.first.longitude;
 
-      final filteredVideos = _box.values.where((video) {
-        if (video.points.isEmpty) return false;
-
-        final firstPoint = video.points.first;
-
-        final distance = Geolocator.distanceBetween(
-          targetLat,
-          targetLng,
-          firstPoint.lat,
-          firstPoint.lng,
-        );
-
-        return distance <= 1000; // 1 km radius
-      }).toList();
+      final filteredVideos = filterVideosByCoordinates(
+        videos: _box.values.where(
+          (v) => currentUserId == null ? true : v.userId == currentUserId,
+        ),
+        targetLat: targetLat,
+        targetLng: targetLng,
+        radiusMeters: 1000,
+      );
 
       if (filteredVideos.isEmpty) {
         Fluttertoast.showToast(msg: "No videos found near this location");

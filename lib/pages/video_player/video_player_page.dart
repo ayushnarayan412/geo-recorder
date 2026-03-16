@@ -144,6 +144,7 @@ Row(
               builder: (_) {
                 return GoogleMap(
                   onMapCreated: ctrl.onMapCreated,
+                  onTap: ctrl.onMapTap,
                   initialCameraPosition: CameraPosition(
                     target: LatLng(
                       points.first.lat,

@@ -20,19 +20,22 @@ class VideoModelAdapter extends TypeAdapter<VideoModel> {
       path: fields[0] as String,
       durationMs: fields[1] as int,
       points: (fields[2] as List).cast<LocationPoint>(),
+      userId: fields[3] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, VideoModel obj) {
     writer
-      ..writeByte(3)
+      ..writeByte(4)
       ..writeByte(0)
       ..write(obj.path)
       ..writeByte(1)
       ..write(obj.durationMs)
       ..writeByte(2)
-      ..write(obj.points);
+      ..write(obj.points)
+      ..writeByte(3)
+      ..write(obj.userId);
   }
 
   @override

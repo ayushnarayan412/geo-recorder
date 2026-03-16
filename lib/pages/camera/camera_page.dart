@@ -37,34 +37,53 @@ class CameraPage extends StatelessWidget {
                 ),
 
 
-                Obx(() {
-                  final pos = locCtrl.currentPosition.value;
-                  return Positioned(
-                    top: 40,
-                    left: 20,
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
-                      color: Colors.black54,
-                      child: Text(
-                        pos == null
-                            ? "Speed: --"
-                            : "Speed: ${(pos.speed * 3.6).toStringAsFixed(1)} km/h",
-                        style: const TextStyle(color: Colors.white),
-                      ),
-                    ),
-                  );
-                }),
+                // Obx(() {
+                //   final pos = locCtrl.currentPosition.value;
+                //   return Positioned(
+                //     top: 40,
+                //     left: 20,
+                //     child: Container(
+                //       padding: const EdgeInsets.all(6),
+                //       color: Colors.black54,
+                //       child: Text(
+                //         pos == null
+                //             ? "Speed: --"
+                //             : "Speed: ${(pos.speed * 3.6).toStringAsFixed(1)} km/h",
+                //         style: const TextStyle(color: Colors.white),
+                //       ),
+                //     ),
+                //   );
+                // }),
 
                 Positioned(
                   top: 40,
                   right: 20,
-                  child: IconButton(
-                    icon: const Icon(
-                      Icons.cameraswitch,
-                      color: Colors.white,
-                      size: 30,
-                    ),
-                    onPressed: camCtrl.switchCamera,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      GetBuilder<CameraServiceController>(
+                        builder: (ctrl) {
+                          return IconButton(
+                            icon: Icon(
+                              ctrl.isFlashOn
+                                  ? Icons.flash_on
+                                  : Icons.flash_off,
+                              color: Colors.white,
+                              size: 30,
+                            ),
+                            onPressed: ctrl.toggleFlash,
+                          );
+                        },
+                      ),
+                      IconButton(
+                        icon: const Icon(
+                          Icons.cameraswitch,
+                          color: Colors.white,
+                          size: 30,
+                        ),
+                        onPressed: camCtrl.switchCamera,
+                      ),
+                    ],
                   ),
                 ),
 

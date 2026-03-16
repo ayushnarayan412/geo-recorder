@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 
+import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../models/location_point.dart';
+import 'playback_utils.dart';
 
 class PlaybackController extends GetxController {
   late VideoPlayerController videoCtrl;
@@ -34,6 +36,68 @@ class PlaybackController extends GetxController {
 
   Timer? _hideTimer;
 
+  /// Find and update the map marker to match the current video playback time.
+  void _updateMarkerForCurrentTime() {
+    if (points.isEmpty) return;
+
+    final int targetMs = currentPosition.inMilliseconds;
+
+    final index = findPointIndexForTime(points, targetMs);
+    if (index < 0) return;
+
+    final point = points[index];
+    final latLng = LatLng(point.lat, point.lng);
+
+    currentMarker = Marker(
+      markerId: const MarkerId("current"),
+      position: latLng,
+    );
+
+    mapController?.animateCamera(
+      CameraUpdate.newLatLng(latLng),
+    );
+  }
+
+  /// Handle taps on the map: jump the video to the closest point
+  /// along the recorded path near the tapped location.
+  void onMapTap(LatLng tappedPosition) {
+    if (points.isEmpty) return;
+
+    const double maxTapDistanceMeters = 100; // ignore taps far from the path
+
+    final bestIndex = findClosestPointToTap(
+      points,
+      tappedPosition,
+      Geolocator.distanceBetween,
+    );
+
+    if (bestIndex == -1) {
+      return;
+    }
+
+    final closestPoint = points[bestIndex];
+    final tapDistance = Geolocator.distanceBetween(
+      tappedPosition.latitude,
+      tappedPosition.longitude,
+      closestPoint.lat,
+      closestPoint.lng,
+    );
+
+    if (tapDistance > maxTapDistanceMeters) {
+      // Tap was not close enough to the recorded path.
+      return;
+    }
+
+    final targetPoint = points[bestIndex];
+    final targetDuration =
+        Duration(milliseconds: targetPoint.millisFromStart.clamp(0, totalDuration.inMilliseconds));
+
+    videoCtrl.seekTo(targetDuration);
+    currentPosition = targetDuration;
+    _updateMarkerForCurrentTime();
+    update();
+  }
+
   @override
   void onInit() {
     super.onInit();
@@ -60,6 +124,7 @@ class PlaybackController extends GetxController {
     if (!videoCtrl.value.isInitialized) return;
 
     currentPosition = videoCtrl.value.position;
+    _updateMarkerForCurrentTime();
     update();
   }
 
@@ -77,6 +142,9 @@ class PlaybackController extends GetxController {
 
   void seek(Duration position) {
     videoCtrl.seekTo(position);
+    currentPosition = position;
+    _updateMarkerForCurrentTime();
+    update();
   }
 
   void toggleControls() {
@@ -109,7 +177,7 @@ class PlaybackController extends GetxController {
     );
 
     currentMarker = Marker(
-      markerId: const MarkerId("start"),
+      markerId: const MarkerId("current"),
       position: LatLng(points.first.lat, points.first.lng),
     );
   }

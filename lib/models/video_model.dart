@@ -14,9 +14,16 @@ class VideoModel extends HiveObject {
   @HiveField(2)
   List<LocationPoint> points;
 
+  /// Local association to the signed-in Firebase user.
+  /// This keeps videos separated per user on the same device without
+  /// requiring Firebase Storage.
+  @HiveField(3)
+  String? userId;
+
   VideoModel({
     required this.path,
     required this.durationMs,
     required this.points,
+    this.userId,
   });
 }
